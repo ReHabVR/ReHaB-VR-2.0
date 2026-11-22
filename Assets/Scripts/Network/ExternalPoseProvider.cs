@@ -72,7 +72,7 @@ public class ExternalPoseProvider : MonoBehaviour
     #endif
 
         if (networkPoseBridge == null || 
-            !networkPoseBridge.IsReady)
+            !networkPoseBridge.IsReady())
         {
             return;
         }

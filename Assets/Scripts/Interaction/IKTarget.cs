@@ -45,12 +45,13 @@ public class IKTarget : MonoBehaviour
         if (rootObject)
         {
             Vector3 headHorizontalDist = transform.position - rootObject.position;
-            headHorizontalDist.y = 0;
+            headHorizontalDist = Vector3.ProjectOnPlane(headHorizontalDist, Vector3.up);
+
             Vector3 clampedLean = Vector3.ClampMagnitude(headHorizontalDist, maxLeanDistance);
             Vector3 targetRootWorldPos = 
                 rootObject.parent.TransformPoint(_initialRootLocalPos) + (clampedLean * leanInfluence);
             
-            targetRootWorldPos.y -= clampedLean.magnitude * 0.12f;
+            targetRootWorldPos += 0.12f * clampedLean.magnitude * Vector3.down;
             rootObject.position = targetRootWorldPos;
 
             //Vector3 lookDir = Vector3.ProjectOnPlane(followObject.forward, Vector3.up).normalized;

@@ -25,7 +25,7 @@ public struct PoseInput : INetworkInput
     public PoseData pose;
 }
 
-public class NetworkPoseBridge : NetworkBehaviour
+public class NetworkPoseBridge : NetworkBehaviour, IPoseBridge
 {
     [SerializeField] 
     private Animator handAnimator;
@@ -81,7 +81,8 @@ public class NetworkPoseBridge : NetworkBehaviour
     [Networked, HideInInspector]
     public PoseData NetworkPose { get; set; }
 
-    public bool IsReady { get; private set; }
+    public bool _isReady = false;
+    public bool IsReady() => _isReady;
 
     public override void Spawned()
     {
@@ -107,9 +108,13 @@ public class NetworkPoseBridge : NetworkBehaviour
     #if CLIENT_VR
         TryGetDevices();
     #endif
+    
+        if (poseLogger)
+        {
+            poseLogger.Initialize(NetworkTaskManager.Instance, HasInputAuthority);
+        }
 
-        poseLogger.Initialize(NetworkTaskManager.Instance, HasInputAuthority);
-        IsReady = true;
+        _isReady = true;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)
@@ -151,7 +156,7 @@ public class NetworkPoseBridge : NetworkBehaviour
 
     public override void Render()
     {
-        if (!IsReady || Object == null || !Object.IsValid)
+        if (!_isReady || Object == null || !Object.IsValid)
         {
             return;
         }
@@ -174,11 +179,23 @@ public class NetworkPoseBridge : NetworkBehaviour
             ApplyPose(renderedPose);
         }
 
-        if (!HasStateAuthority) // Do not log pose on server
+        // if (HasInputAuthority)
+        // {
+        //     Debug.Log($"Player {Runner.LocalPlayer} localHeadPos: {_localPose.headPos}");
+        //     RPC_LogHeadPos(Runner.LocalPlayer, NetworkPose.headPos);
+        // }
+
+        if (!HasStateAuthority && poseLogger) // Do not log pose on server
         {
             poseLogger.RecordPose(logPose);
         }
     }
+
+    // [Rpc(RpcSources.InputAuthority, RpcTargets.All)]
+    // public void RPC_LogHeadPos(PlayerRef playerRef, Vector3 headPos)
+    // {
+    //     Debug.Log($"Player {playerRef} remoteHeadPos: {headPos}");
+    // }
 
     public bool TryGetHandSocket(EHandType handType, out Transform socketTransform)
     {
@@ -333,4 +350,6 @@ public class NetworkPoseBridge : NetworkBehaviour
 
         return HasInputAuthority ? (float)_localPose.gripR : (float)NetworkPose.gripR;
     }
+
+    public PlayerRef GetInputAuthority() => Object.InputAuthority;
 }

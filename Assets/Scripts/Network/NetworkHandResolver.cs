@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class NetworkHandResolver : MonoBehaviour, IHandPoseResolver
 {
-    private readonly Dictionary<PlayerRef, NetworkPoseBridge> _bridges = new();
+    private readonly Dictionary<PlayerRef, IPoseBridge> _bridges = new();
 
     public static IHandPoseResolver Instance { get; private set; }
 
@@ -24,7 +24,7 @@ public class NetworkHandResolver : MonoBehaviour, IHandPoseResolver
         }
     }
 
-    public void RegisterBridge(PlayerRef player, NetworkPoseBridge bridge)
+    public void RegisterBridge(PlayerRef player, IPoseBridge bridge)
     {
         _bridges[player] = bridge;
     }
@@ -39,12 +39,18 @@ public class NetworkHandResolver : MonoBehaviour, IHandPoseResolver
         position = default;
         rotation = default;
 
-        if (!_bridges.TryGetValue(player, out NetworkPoseBridge bridge))
+        if (!_bridges.TryGetValue(player, out IPoseBridge bridge))
         {
             return false;
         }
 
-        if (!bridge.TryGetHandSocket(hand, out Transform socket))
+        NetworkPoseBridge networkPoseBridge = bridge as NetworkPoseBridge;
+        if (networkPoseBridge == null)
+        {
+            return false;
+        }
+
+        if (!networkPoseBridge.TryGetHandSocket(hand, out Transform socket))
         {
             return false;
         }
@@ -59,7 +65,7 @@ public class NetworkHandResolver : MonoBehaviour, IHandPoseResolver
         position = default;
         rotation = default;
 
-        if (!_bridges.TryGetValue(player, out NetworkPoseBridge bridge))
+        if (!_bridges.TryGetValue(player, out IPoseBridge bridge))
         {
             return false;
         }

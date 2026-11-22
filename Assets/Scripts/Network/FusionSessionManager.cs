@@ -15,6 +15,7 @@ public enum EPlayerRole
 {
     Player,
     Trainer,
+    ExperimentParticipant,
     Spectator
 }
 
@@ -47,15 +48,15 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     public bool startAsHost = false;
 
 
-    //DEPRECATED - now set directly in config SO
-    //[Header("Simulated Network Latency")]
-    //[Range(0, 1000), Tooltip("End-to-end latency. For RTT, multiply by 2.")]
-    //public uint endToEndDelay = 100;
+    // DEPRECATED - now set directly in config SO
+    // [Header("Simulated Network Latency")]
+    // [Range(0, 1000), Tooltip("End-to-end latency. For RTT, multiply by 2.")]
+    // public uint endToEndDelay = 100;
 
     [Header("Player Settings")]
     public EPlayerRole localPlayerRole = EPlayerRole.Player;
     [Tooltip("Editor only. Joining as spectator does not spawn a player avatar.")]
-    public bool joinAsSpectator = true;
+    public bool joinAsSpectator = false;
 
     [Header("Session Settings")]
     public ECompensationMode compensationMode = ECompensationMode.None;
@@ -66,13 +67,15 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField]
     private NetworkObject trainerPrefab;
     [SerializeField]
+    private NetworkObject experimentParticipantPrefab;
+    [SerializeField]
     private NetworkObject sessionExperimentControllerPrefab;
     [SerializeField]
     private ServerConsoleHandler _consoleHandler;
 
     private NetworkRunner _sessionRunner;
     private NetworkSceneManagerDefault _sceneManager;
-    private NetworkPoseBridge _localPlayerBridge;
+    private IPoseBridge _localPlayerBridge;
 
     [HideInInspector]
     public SessionExperimentController experimentController;
@@ -171,11 +174,11 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
-    public void SetLocalBridge(NetworkPoseBridge bridge) 
+    public void SetLocalBridge(IPoseBridge bridge) 
     { 
         // Only allow setting NetworkBridge reference if LocalPlayer matches InputAuthority
         // (ie. on the same client)
-        if (bridge.Object.InputAuthority == _sessionRunner.LocalPlayer)
+        if (bridge.GetInputAuthority() == _sessionRunner.LocalPlayer)
         {
             _localPlayerBridge = bridge;
         }
@@ -226,7 +229,7 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnInput(NetworkRunner runner, NetworkInput input)
     {
-        if (_localPlayerBridge == null || !_localPlayerBridge.IsReady) 
+        if (_localPlayerBridge == null || !_localPlayerBridge.IsReady()) 
         {
             return;
         }
@@ -375,6 +378,11 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private IEnumerator SpawnDeferred(PlayerRef player, int playerIndex)
     {
+        if (joinAsSpectator)
+        {
+            yield break;
+        }
+        
         yield return new WaitUntil(() =>
             _sceneLoaded && 
             PlayerSpawnManager.Instance != null && 
@@ -392,7 +400,20 @@ public class FusionSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         EPlayerRole role = _playerRoles[player];
-        NetworkObject prefab = role == EPlayerRole.Trainer ? trainerPrefab : playerPrefab;
+        
+        NetworkObject prefab = role switch
+        {
+            EPlayerRole.Player  => playerPrefab,
+            EPlayerRole.Trainer => trainerPrefab,
+            EPlayerRole.ExperimentParticipant => experimentParticipantPrefab,
+            _ => null
+        };
+
+        if (prefab == null)
+        {
+            Debug.LogError("Failed to spawn avatar for " + player);
+            yield break;
+        }
 
         NetworkObject playerAvatar = _sessionRunner.Spawn(
             prefab,

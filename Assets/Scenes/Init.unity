@@ -211,11 +211,14 @@ MonoBehaviour:
   hostAddress: 192.168.50.146
   port: 27015
   startAsHost: 0
-  localPlayerRole: 0
+  localPlayerRole: 2
+  joinAsSpectator: 0
   compensationMode: 0
   playerPrefab: {fileID: 4051770860812974642, guid: 529b60bdd4c3cd741b60661d348de01d,
     type: 3}
   trainerPrefab: {fileID: 4051770860812974642, guid: fba387262495c1e4da29fc005f433291,
+    type: 3}
+  experimentParticipantPrefab: {fileID: 4051770860812974642, guid: 5ae7c395c75c0dc499574d83a60677dd,
     type: 3}
   sessionExperimentControllerPrefab: {fileID: 6992223513944181068, guid: 88c1bfd5ed6cb324398915f1b110427a,
     type: 3}
