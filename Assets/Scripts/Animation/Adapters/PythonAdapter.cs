@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /*
@@ -22,6 +23,9 @@ public class PythonAdapter : AnimationCommandSource
 {
     private volatile string _pendingJson;
     private GameControl _latest;
+
+    [SerializeField]
+    private List<string> animationMappings;
 
     public void Bind(PythonSocket socket)
     {
@@ -63,7 +67,7 @@ public class PythonAdapter : AnimationCommandSource
 
         command = new AnimationCommand
         {
-            ClipKey = ModeToClip(_latest.mode),
+            ClipKey = ModeToClip(_latest.animation_id),
             Intensity = 1f
         };
 
@@ -73,11 +77,11 @@ public class PythonAdapter : AnimationCommandSource
 
     private string ModeToClip(int mode)
     {
-        return mode switch
+        if (mode < 0 && mode >= animationMappings.Count)
         {
-            1 => "Movement",
-            2 => "Rest", 
-            _ => "Idle", 
-        };
+            return "Idle";
+        }
+
+        return animationMappings[mode];
     }
 }

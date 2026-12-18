@@ -27,5 +27,7 @@ public class GameControl
     //Default mode is moving hands when there is movement
     public int mode = 0;
     public bool dataAcquisition = false;
+
+    public int animation_id = 0;
     public bool MoveAnyLimb => movement && (right || left);
 }

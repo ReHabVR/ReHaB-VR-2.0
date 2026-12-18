@@ -211,7 +211,7 @@ MonoBehaviour:
   hostAddress: 192.168.50.1
   port: 27015
   startAsHost: 0
-  localPlayerRole: 0
+  localPlayerRole: 2
   joinAsSpectator: 0
   compensationMode: 0
   playerPrefab: {fileID: 4051770860812974642, guid: 529b60bdd4c3cd741b60661d348de01d,
